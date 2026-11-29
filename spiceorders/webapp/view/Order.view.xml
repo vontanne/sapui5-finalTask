@@ -157,5 +157,26 @@
                 </Table>
             </VBox>
         </semantic:content>
+        <semantic:fullScreenAction>
+            <semantic:FullScreenAction
+                id="orderFullScreenAction"
+                visible="{
+                    parts: ['device>/system/phone', 'appView>/layout'],
+                    formatter: '.formatter.isFullScreenButtonVisible'
+                }"
+                press=".onFullScreen" />
+        </semantic:fullScreenAction>
+        <semantic:exitFullScreenAction>
+            <semantic:ExitFullScreenAction
+                id="orderExitFullScreenAction"
+                visible="{
+                    parts: ['device>/system/phone', 'appView>/layout'],
+                    formatter: '.formatter.isExitFullScreenButtonVisible'
+                }"
+                press=".onExitFullScreen" />
+        </semantic:exitFullScreenAction>
+        <semantic:closeAction>
+            <semantic:CloseAction id="orderCloseAction" press=".onClose" />
+        </semantic:closeAction>
     </semantic:SemanticPage>
 </mvc:View>

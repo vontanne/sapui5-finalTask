@@ -34,14 +34,34 @@ sap.ui.define(
           );
       },
 
-      _onOrderMatched(event) {
-        const orderId = event.getParameter("arguments").orderId;
+      onFullScreen() {
+        this.getView()
+          .getModel("appView")
+          .setProperty("/layout", "MidColumnFullScreen");
+      },
 
+      onExitFullScreen() {
         this.getView()
           .getModel("appView")
           .setProperty("/layout", "TwoColumnsMidExpanded");
+      },
 
-        if (!/^\d+$/.test(orderId)) {
+      onClose() {
+        this.getOwnerComponent().getRouter().navTo("RouteMain");
+      },
+
+      _onOrderMatched(event) {
+        const orderId = event.getParameter("arguments").orderId;
+        const isOrderNumber = /^\d+$/.test(orderId);
+        const appViewModel = this.getView().getModel("appView");
+        const isFullScreen =
+          appViewModel.getProperty("/layout") === "MidColumnFullScreen";
+
+        if (!isFullScreen) {
+          appViewModel.setProperty("/layout", "TwoColumnsMidExpanded");
+        }
+
+        if (!isOrderNumber) {
           this._showOrderNotFound();
           return;
         }
@@ -54,7 +74,11 @@ sap.ui.define(
       },
 
       _onBindingChange() {
-        if (!this.getView().getElementBinding().getBoundContext()) {
+        const isOrderFound = Boolean(
+          this.getView().getElementBinding().getBoundContext()
+        );
+
+        if (!isOrderFound) {
           this._showOrderNotFound();
         }
       },

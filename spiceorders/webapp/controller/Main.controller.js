@@ -168,7 +168,8 @@ sap.ui.define(
           activeFilters.push(this._statusFilter);
         }
 
-        const filters = activeFilters.length
+        const hasActiveFilters = activeFilters.length > 0;
+        const filters = hasActiveFilters
           ? [new Filter({ filters: activeFilters, and: true })]
           : [];
 
@@ -227,18 +228,25 @@ sap.ui.define(
         const list = this.byId("orderList");
         const currentItem = list
           .getItems()
-          .find(
-            (item) =>
-              item.getBindingContext() &&
-              item.getBindingContext().getProperty("OrderID") ===
-                this._currentOrderId
-          );
+          .find((item) => this._isCurrentOrderItem(item));
 
         if (currentItem) {
           list.setSelectedItem(currentItem);
         } else {
           list.removeSelections(true);
         }
+      },
+
+      _isCurrentOrderItem(item) {
+        const isGroupHeader = item.isA("sap.m.GroupHeaderListItem");
+
+        if (isGroupHeader) {
+          return false;
+        }
+
+        const orderId = item.getBindingContext().getProperty("OrderID");
+
+        return orderId === this._currentOrderId;
       }
     });
   }

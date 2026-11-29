@@ -33,13 +33,27 @@ sap.ui.define(["sap/ui/model/odata/type/Decimal"], (Decimal) => {
     },
 
     rowTotal(quantity, unitPrice) {
-      if (!quantity || !unitPrice) {
+      const isRowIncomplete = !quantity || !unitPrice;
+
+      if (isRowIncomplete) {
         return "";
       }
 
       const rowTotal = (quantity * Number(unitPrice)).toFixed(2);
 
       return amountType.formatValue(rowTotal, "string");
+    },
+
+    isFullScreenButtonVisible(isPhone, layout) {
+      const isFullScreen = layout === "MidColumnFullScreen";
+
+      return !isPhone && !isFullScreen;
+    },
+
+    isExitFullScreenButtonVisible(isPhone, layout) {
+      const isFullScreen = layout === "MidColumnFullScreen";
+
+      return !isPhone && isFullScreen;
     }
   };
 });
