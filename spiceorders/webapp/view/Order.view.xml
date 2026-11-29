@@ -148,11 +148,20 @@
                 <Table
                     id="orderItemsTable"
                     class="sapUiSmallMarginTop"
-                    items="{Items}"
+                    mode="{= ${orderView>/isEditMode} ? 'Delete' : 'None' }"
+                    items="{ path: '/OrderItems', parameters: { expand: 'Product' }, suspended: true }"
+                    delete=".onDeleteItem"
                     updateFinished=".onItemsUpdateFinished">
                     <headerToolbar>
                         <Toolbar id="orderItemsToolbar">
                             <Title id="orderItemsTitle" text="{orderView>/itemsTitle}" />
+                            <ToolbarSpacer id="orderItemsToolbarSpacer" />
+                            <Button
+                                id="orderAddItemButton"
+                                text="{i18n>addItemButton}"
+                                icon="sap-icon://add"
+                                visible="{orderView>/isEditMode}"
+                                press=".onAddItem" />
                         </Toolbar>
                     </headerToolbar>
                     <columns>
@@ -178,17 +187,46 @@
                         </Column>
                     </columns>
                     <items>
-                        <ColumnListItem id="orderItemsTableItem">
+                        <ColumnListItem
+                            id="orderItemsTableItem"
+                            visible="{
+                                parts: ['orderView>/removedItemIds', 'ItemID'],
+                                formatter: '.formatter.isItemShown'
+                            }">
                             <cells>
-                                <ObjectIdentifier id="orderItemProduct" title="{Product/Name}" />
+                                <VBox id="orderItemProductCell">
+                                    <ObjectIdentifier
+                                        id="orderItemProduct"
+                                        title="{Product/Name}"
+                                        visible="{= !${orderView>/isEditMode} }" />
+                                    <Select
+                                        id="orderItemProductSelect"
+                                        selectedKey="{ProductID}"
+                                        forceSelection="false"
+                                        visible="{orderView>/isEditMode}"
+                                        change=".onItemProductChange"
+                                        items="{ path: '/Products', sorter: { path: 'Name' } }">
+                                        <core:Item id="orderItemProductItem" key="{ProductID}" text="{Name}" />
+                                    </Select>
+                                </VBox>
                                 <ObjectNumber
                                     id="orderItemUnitPrice"
                                     number="{ path: 'UnitPrice', type: 'Decimal', constraints: { precision: 15, scale: 2 } }"
                                     unit="{i18n>currency} / {Unit}" />
-                                <ObjectNumber
-                                    id="orderItemQuantity"
-                                    number="{Quantity}"
-                                    unit="{Unit}" />
+                                <VBox id="orderItemQuantityCell" alignItems="End">
+                                    <ObjectNumber
+                                        id="orderItemQuantity"
+                                        number="{Quantity}"
+                                        unit="{Unit}"
+                                        visible="{= !${orderView>/isEditMode} }" />
+                                    <StepInput
+                                        id="orderItemQuantityInput"
+                                        value="{Quantity}"
+                                        min="1"
+                                        max="1000"
+                                        visible="{orderView>/isEditMode}"
+                                        change=".onItemQuantityChange" />
+                                </VBox>
                                 <ObjectNumber
                                     id="orderItemRowTotal"
                                     number="{ parts: ['Quantity', 'UnitPrice'], formatter: '.formatter.rowTotal' }"

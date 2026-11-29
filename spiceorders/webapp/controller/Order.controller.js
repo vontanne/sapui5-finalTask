@@ -2,11 +2,23 @@ sap.ui.define(
   [
     "sap/ui/core/mvc/Controller",
     "sap/ui/model/json/JSONModel",
+    "sap/ui/model/Filter",
+    "sap/ui/model/FilterOperator",
+    "sap/ui/model/FilterType",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
     "choam/spiceorders/model/formatter"
   ],
-  (Controller, JSONModel, MessageToast, MessageBox, formatter) => {
+  (
+    Controller,
+    JSONModel,
+    Filter,
+    FilterOperator,
+    FilterType,
+    MessageToast,
+    MessageBox,
+    formatter
+  ) => {
     "use strict";
 
     return Controller.extend("choam.spiceorders.controller.Order", {
@@ -16,7 +28,11 @@ sap.ui.define(
         const router = this.getOwnerComponent().getRouter();
 
         this.getView().setModel(
-          new JSONModel({ itemsTitle: "", isEditMode: false }),
+          new JSONModel({
+            itemsTitle: "",
+            isEditMode: false,
+            removedItemIds: []
+          }),
           "orderView"
         );
 
@@ -45,6 +61,13 @@ sap.ui.define(
           return;
         }
 
+        const hasItems = this._getShownItems().length > 0;
+
+        if (!hasItems) {
+          MessageBox.error(resourceBundle.getText("orderItemsRequiredError"));
+          return;
+        }
+
         view.setBusy(true);
         view.getModel().submitChanges({
           groupId: "changes",
@@ -62,7 +85,8 @@ sap.ui.define(
             }
 
             MessageToast.show(resourceBundle.getText("orderSaved"));
-            this._setEditMode(false);
+            this._leaveEditMode();
+            this.byId("orderItemsTable").getBinding("items").refresh();
           },
           error: () => {
             view.setBusy(false);
@@ -72,7 +96,7 @@ sap.ui.define(
       },
 
       onCancel() {
-        this._discardChanges();
+        this._leaveEditMode();
       },
 
       onCustomerChange() {
@@ -83,18 +107,55 @@ sap.ui.define(
         this._validateDeliveryDate();
       },
 
-      onItemsUpdateFinished(event) {
-        const total = event.getParameter("total");
-        const resourceBundle = this.getOwnerComponent()
-          .getModel("i18n")
-          .getResourceBundle();
+      onItemsUpdateFinished() {
+        this._updateItemsTitle();
+      },
 
-        this.getView()
-          .getModel("orderView")
-          .setProperty(
-            "/itemsTitle",
-            resourceBundle.getText("orderItemsTitle", [total])
-          );
+      onAddItem() {
+        const itemsBinding = this.byId("orderItemsTable").getBinding("items");
+        const orderId = this.getView()
+          .getBindingContext()
+          .getProperty("OrderID");
+        const newItem = { OrderID: orderId, Quantity: 1 };
+        const isAtEnd = true;
+        const withoutExpand = { expand: "" };
+
+        itemsBinding.create(newItem, isAtEnd, withoutExpand);
+        this._updateItemsTitle();
+      },
+
+      onDeleteItem(event) {
+        const item = event.getParameter("listItem").getBindingContext();
+        const isNewItem = Boolean(item.isTransient());
+
+        if (isNewItem) {
+          item.delete();
+        } else {
+          this._removeSavedItem(item);
+        }
+
+        this._updateItemsTitle();
+        this._updateOrderTotal();
+      },
+
+      onItemProductChange(event) {
+        const productSelect = event.getSource();
+        const item = productSelect.getBindingContext();
+        const product = productSelect
+          .getSelectedItem()
+          .getBindingContext()
+          .getObject();
+        const model = item.getModel();
+
+        model.setProperty("Unit", product.Unit, item);
+        model.setProperty("UnitPrice", product.UnitPrice, item);
+        this._validateItemProduct(productSelect);
+        this._updateOrderTotal();
+      },
+
+      onItemQuantityChange(event) {
+        this._validateItemQuantity(event.getSource());
+        this._updateOrderTotal();
       },
 
       onFullScreen() {
@@ -131,9 +192,18 @@ sap.ui.define(
 
         this.getView().bindElement({
           path: `/Orders(${orderId})`,
-          parameters: { expand: "Customer,Items/Product" },
+          parameters: { expand: "Customer" },
           events: { change: this._onBindingChange.bind(this) }
         });
+        this._showOrderItems(Number(orderId));
+      },
+
+      _showOrderItems(orderId) {
+        const itemsBinding = this.byId("orderItemsTable").getBinding("items");
+        const orderFilter = new Filter("OrderID", FilterOperator.EQ, orderId);
+
+        itemsBinding.filter(orderFilter, FilterType.Application);
+        itemsBinding.resume();
       },
 
       _onBeforeRouteMatched() {
@@ -142,20 +212,77 @@ sap.ui.define(
           .getProperty("/isEditMode");
 
         if (isEditMode) {
-          this._discardChanges();
+          this._leaveEditMode();
         }
       },
 
-      _discardChanges() {
-        this.getView().getModel().resetChanges();
+      _leaveEditMode() {
+        const allChanges = undefined;
+        const shouldAbortDeferredRequests = true;
+        const shouldDeleteCreatedEntities = true;
+
+        this.getView()
+          .getModel()
+          .resetChanges(
+            allChanges,
+            shouldAbortDeferredRequests,
+            shouldDeleteCreatedEntities
+          );
+        this._clearRemovedItems();
         this._setEditMode(false);
+      },
+
+      _removeSavedItem(item) {
+        const model = item.getModel();
+        const itemPath = item.getPath();
+        const viewModel = this.getView().getModel("orderView");
+        const removedItemIds = viewModel.getProperty("/removedItemIds");
+
+        model.resetChanges([itemPath]);
+        model.remove(itemPath, { groupId: "changes" });
+        viewModel.setProperty("/removedItemIds", [
+          ...removedItemIds,
+          item.getProperty("ItemID")
+        ]);
+      },
+
+      _clearRemovedItems() {
+        this.getView().getModel("orderView").setProperty("/removedItemIds", []);
+      },
+
+      _getShownItems() {
+        const removedItemIds = this.getView()
+          .getModel("orderView")
+          .getProperty("/removedItemIds");
+
+        return this.byId("orderItemsTable")
+          .getBinding("items")
+          .getAllCurrentContexts()
+          .filter((item) =>
+            formatter.isItemShown(removedItemIds, item.getProperty("ItemID"))
+          );
+      },
+
+      _updateItemsTitle() {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const itemCount = this._getShownItems().length;
+
+        this.getView()
+          .getModel("orderView")
+          .setProperty(
+            "/itemsTitle",
+            resourceBundle.getText("orderItemsTitle", [itemCount])
+          );
       },
 
       _validateOrder() {
         const isCustomerValid = this._validateCustomer();
         const isDeliveryDateValid = this._validateDeliveryDate();
+        const areItemsValid = this._validateItems();
 
-        return isCustomerValid && isDeliveryDateValid;
+        return isCustomerValid && isDeliveryDateValid && areItemsValid;
       },
 
       _validateCustomer() {
@@ -210,9 +337,80 @@ sap.ui.define(
         return "";
       },
 
+      _validateItems() {
+        const shownRows = this.byId("orderItemsTable")
+          .getItems()
+          .filter((row) => row.getVisible());
+        const rowResults = shownRows.map((row) => {
+          const isProductValid = this._validateItemProduct(
+            this._findRowControl(row, "sap.m.Select")
+          );
+          const isQuantityValid = this._validateItemQuantity(
+            this._findRowControl(row, "sap.m.StepInput")
+          );
+
+          return isProductValid && isQuantityValid;
+        });
+
+        return rowResults.every((isRowValid) => isRowValid);
+      },
+
+      _validateItemProduct(productSelect) {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const isProductChosen = productSelect.getSelectedKey() !== "";
+        const errorText = isProductChosen
+          ? ""
+          : resourceBundle.getText("productRequiredError");
+
+        this._setFieldError(productSelect, errorText);
+
+        return isProductChosen;
+      },
+
+      _validateItemQuantity(quantityInput) {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const quantity = quantityInput.getValue();
+        const minQuantity = quantityInput.getMin();
+        const maxQuantity = quantityInput.getMax();
+        const isWholeNumber = Number.isInteger(quantity);
+        const isInRange = quantity >= minQuantity && quantity <= maxQuantity;
+        const isQuantityValid = isWholeNumber && isInRange;
+        const errorText = isQuantityValid
+          ? ""
+          : resourceBundle.getText("quantityRangeError", [
+              minQuantity,
+              maxQuantity
+            ]);
+
+        this._setFieldError(quantityInput, errorText);
+
+        return isQuantityValid;
+      },
+
+      _findRowControl(row, controlType) {
+        const [control] = row.findAggregatedObjects(true, (child) =>
+          child.isA(controlType)
+        );
+
+        return control;
+      },
+
       _clearFieldErrors() {
         this._setFieldError(this.byId("orderCustomerSelect"), "");
         this._setFieldError(this.byId("orderDeliveryDatePicker"), "");
+        this.byId("orderItemsTable")
+          .getItems()
+          .forEach((row) => {
+            this._setFieldError(this._findRowControl(row, "sap.m.Select"), "");
+            this._setFieldError(
+              this._findRowControl(row, "sap.m.StepInput"),
+              ""
+            );
+          });
       },
 
       _setFieldError(field, errorText) {
@@ -220,6 +418,29 @@ sap.ui.define(
 
         field.setValueState(hasError ? "Error" : "None");
         field.setValueStateText(errorText);
+      },
+
+      _updateOrderTotal() {
+        const order = this.getView().getBindingContext();
+        const items = this._getShownItems();
+        const total = items.reduce(
+          (sum, item) => sum + this._getRowTotal(item),
+          0
+        );
+
+        order.getModel().setProperty("Total", total.toFixed(2), order);
+      },
+
+      _getRowTotal(item) {
+        const quantity = item.getProperty("Quantity");
+        const unitPrice = item.getProperty("UnitPrice");
+        const isRowIncomplete = !quantity || !unitPrice;
+
+        if (isRowIncomplete) {
+          return 0;
+        }
+
+        return quantity * Number(unitPrice);
       },
 
       _setEditMode(isEditMode) {

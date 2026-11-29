@@ -44,6 +44,12 @@ sap.ui.define(["sap/ui/model/odata/type/Decimal"], (Decimal) => {
       return amountType.formatValue(rowTotal, "string");
     },
 
+    isItemShown(removedItemIds, itemId) {
+      const isRemoved = removedItemIds.includes(itemId);
+
+      return !isRemoved;
+    },
+
     isFullScreenButtonVisible(isPhone, layout) {
       const isFullScreen = layout === "MidColumnFullScreen";
 
