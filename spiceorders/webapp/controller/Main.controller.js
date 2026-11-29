@@ -215,7 +215,10 @@ sap.ui.define(
       },
 
       _onOrderMatched(event) {
-        this._currentOrderId = Number(event.getParameter("arguments").orderId);
+        const orderId = event.getParameter("arguments").orderId;
+        const isOrderNumber = /^\d+$/.test(orderId);
+
+        this._currentOrderId = isOrderNumber ? Number(orderId) : null;
         this._syncListSelection();
       },
 

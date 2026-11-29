@@ -1,4 +1,5 @@
 <mvc:View controllerName="choam.spiceorders.controller.Order"
+    busyIndicatorDelay="0"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns:core="sap.ui.core"
     xmlns="sap.m"
@@ -8,7 +9,7 @@
         Decimal: 'sap/ui/model/odata/type/Decimal',
         DateTime: 'sap/ui/model/odata/type/DateTime'
     }">
-    <semantic:SemanticPage id="orderPage">
+    <semantic:SemanticPage id="orderPage" showFooter="{orderView>/isEditMode}">
         <semantic:titleHeading>
             <Title id="orderPageTitle" text="{i18n>orderTitle} {OrderID}" />
         </semantic:titleHeading>
@@ -18,7 +19,22 @@
                     <ObjectAttribute
                         id="orderHeaderCustomer"
                         title="{i18n>customerLabel}"
-                        text="{Customer/Name}" />
+                        text="{Customer/Name}"
+                        visible="{= !${orderView>/isEditMode} }" />
+                    <Label
+                        id="orderCustomerSelectLabel"
+                        text="{i18n>customerLabel}"
+                        labelFor="orderCustomerSelect"
+                        visible="{orderView>/isEditMode}" />
+                    <Select
+                        id="orderCustomerSelect"
+                        selectedKey="{CustomerID}"
+                        forceSelection="false"
+                        visible="{orderView>/isEditMode}"
+                        change=".onCustomerChange"
+                        items="{ path: '/Houses', sorter: { path: 'Name' } }">
+                        <core:Item id="orderCustomerItem" key="{HouseID}" text="{Name}" />
+                    </Select>
                     <ObjectAttribute
                         id="orderHeaderOrderDate"
                         title="{i18n>orderDateLabel}"
@@ -36,7 +52,23 @@
                             type: 'DateTime',
                             constraints: { displayFormat: 'Date' },
                             formatOptions: { style: 'medium' }
-                        }" />
+                        }"
+                        visible="{= !${orderView>/isEditMode} }" />
+                    <Label
+                        id="orderDeliveryDatePickerLabel"
+                        text="{i18n>deliveryDateLabel}"
+                        labelFor="orderDeliveryDatePicker"
+                        visible="{orderView>/isEditMode}" />
+                    <DatePicker
+                        id="orderDeliveryDatePicker"
+                        change=".onDeliveryDateChange"
+                        value="{
+                            path: 'DeliveryDate',
+                            type: 'DateTime',
+                            constraints: { displayFormat: 'Date' },
+                            formatOptions: { style: 'medium' }
+                        }"
+                        visible="{orderView>/isEditMode}" />
                 </VBox>
                 <VBox id="orderHeaderTotalBox" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
                     <Label id="orderHeaderTotalLabel" text="{i18n>totalLabel}" />
@@ -50,7 +82,17 @@
                     <ObjectStatus
                         id="orderHeaderStatus"
                         text="{ path: 'Status', formatter: '.formatter.statusText' }"
-                        state="{ path: 'Status', formatter: '.formatter.statusState' }" />
+                        state="{ path: 'Status', formatter: '.formatter.statusState' }"
+                        visible="{= !${orderView>/isEditMode} }" />
+                    <Select
+                        id="orderStatusSelect"
+                        selectedKey="{Status}"
+                        visible="{orderView>/isEditMode}">
+                        <core:Item id="orderStatusNewItem" key="NEW" text="{i18n>statusNew}" />
+                        <core:Item id="orderStatusInTransitItem" key="IN_TRANSIT" text="{i18n>statusInTransit}" />
+                        <core:Item id="orderStatusDeliveredItem" key="DELIVERED" text="{i18n>statusDelivered}" />
+                        <core:Item id="orderStatusCancelledItem" key="CANCELLED" text="{i18n>statusCancelled}" />
+                    </Select>
                 </VBox>
             </HBox>
         </semantic:headerContent>
@@ -157,6 +199,12 @@
                 </Table>
             </VBox>
         </semantic:content>
+        <semantic:editAction>
+            <semantic:EditAction
+                id="orderEditAction"
+                visible="{= !${orderView>/isEditMode} }"
+                press=".onEdit" />
+        </semantic:editAction>
         <semantic:fullScreenAction>
             <semantic:FullScreenAction
                 id="orderFullScreenAction"
@@ -178,5 +226,11 @@
         <semantic:closeAction>
             <semantic:CloseAction id="orderCloseAction" press=".onClose" />
         </semantic:closeAction>
+        <semantic:footerMainAction>
+            <semantic:FooterMainAction id="orderSaveAction" press=".onSave" />
+        </semantic:footerMainAction>
+        <semantic:footerCustomActions>
+            <Button id="orderCancelButton" text="{i18n>cancelButton}" press=".onCancel" />
+        </semantic:footerCustomActions>
     </semantic:SemanticPage>
 </mvc:View>
