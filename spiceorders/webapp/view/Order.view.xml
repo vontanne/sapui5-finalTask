@@ -1,6 +1,161 @@
 <mvc:View controllerName="choam.spiceorders.controller.Order"
     xmlns:mvc="sap.ui.core.mvc"
-    xmlns="sap.m">
-    <Page id="orderPage" title="{i18n>orderTitle} {OrderID}">
-    </Page>
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:semantic="sap.f.semantic"
+    xmlns:form="sap.ui.layout.form"
+    core:require="{
+        Decimal: 'sap/ui/model/odata/type/Decimal',
+        DateTime: 'sap/ui/model/odata/type/DateTime'
+    }">
+    <semantic:SemanticPage id="orderPage">
+        <semantic:titleHeading>
+            <Title id="orderPageTitle" text="{i18n>orderTitle} {OrderID}" />
+        </semantic:titleHeading>
+        <semantic:headerContent>
+            <HBox id="orderHeader" wrap="Wrap">
+                <VBox id="orderHeaderInfo" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                    <ObjectAttribute
+                        id="orderHeaderCustomer"
+                        title="{i18n>customerLabel}"
+                        text="{Customer/Name}" />
+                    <ObjectAttribute
+                        id="orderHeaderOrderDate"
+                        title="{i18n>orderDateLabel}"
+                        text="{
+                            path: 'OrderDate',
+                            type: 'DateTime',
+                            constraints: { displayFormat: 'Date' },
+                            formatOptions: { style: 'medium' }
+                        }" />
+                    <ObjectAttribute
+                        id="orderHeaderDeliveryDate"
+                        title="{i18n>deliveryDateLabel}"
+                        text="{
+                            path: 'DeliveryDate',
+                            type: 'DateTime',
+                            constraints: { displayFormat: 'Date' },
+                            formatOptions: { style: 'medium' }
+                        }" />
+                </VBox>
+                <VBox id="orderHeaderTotalBox" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                    <Label id="orderHeaderTotalLabel" text="{i18n>totalLabel}" />
+                    <ObjectNumber
+                        id="orderHeaderTotal"
+                        number="{ path: 'Total', type: 'Decimal', constraints: { precision: 15, scale: 2 } }"
+                        unit="{i18n>currency}" />
+                </VBox>
+                <VBox id="orderHeaderStatusBox" class="sapUiSmallMarginBottom">
+                    <Label id="orderHeaderStatusLabel" text="{i18n>statusLabel}" />
+                    <ObjectStatus
+                        id="orderHeaderStatus"
+                        text="{ path: 'Status', formatter: '.formatter.statusText' }"
+                        state="{ path: 'Status', formatter: '.formatter.statusState' }" />
+                </VBox>
+            </HBox>
+        </semantic:headerContent>
+        <semantic:content>
+            <VBox id="orderContent">
+                <IconTabBar id="orderTabBar">
+                    <items>
+                        <IconTabFilter
+                            id="deliveryTab"
+                            key="delivery"
+                            icon="sap-icon://shipping-status"
+                            text="{i18n>deliveryTab}">
+                            <content>
+                                <form:SimpleForm
+                                    id="deliveryForm"
+                                    editable="false"
+                                    layout="ColumnLayout">
+                                    <Label id="deliveryFormDestinationLabel" text="{i18n>destinationLabel}" />
+                                    <Text id="deliveryFormDestination" text="{Customer/Homeworld}" />
+                                    <Label id="deliveryFormDateLabel" text="{i18n>deliveryDateLabel}" />
+                                    <Text
+                                        id="deliveryFormDate"
+                                        text="{
+                                            path: 'DeliveryDate',
+                                            type: 'DateTime',
+                                            constraints: { displayFormat: 'Date' },
+                                            formatOptions: { style: 'medium' }
+                                        }" />
+                                </form:SimpleForm>
+                            </content>
+                        </IconTabFilter>
+                        <IconTabFilter
+                            id="customerTab"
+                            key="customer"
+                            icon="sap-icon://customer"
+                            text="{i18n>customerTab}">
+                            <content>
+                                <form:SimpleForm
+                                    id="customerForm"
+                                    editable="false"
+                                    layout="ColumnLayout">
+                                    <Label id="customerFormHouseLabel" text="{i18n>houseLabel}" />
+                                    <Text id="customerFormHouse" text="{Customer/Name}" />
+                                    <Label id="customerFormLeaderLabel" text="{i18n>leaderLabel}" />
+                                    <Text id="customerFormLeader" text="{Customer/Leader}" />
+                                    <Label id="customerFormHomeworldLabel" text="{i18n>homeworldLabel}" />
+                                    <Text id="customerFormHomeworld" text="{Customer/Homeworld}" />
+                                </form:SimpleForm>
+                            </content>
+                        </IconTabFilter>
+                    </items>
+                </IconTabBar>
+                <Table
+                    id="orderItemsTable"
+                    class="sapUiSmallMarginTop"
+                    items="{Items}"
+                    updateFinished=".onItemsUpdateFinished">
+                    <headerToolbar>
+                        <Toolbar id="orderItemsToolbar">
+                            <Title id="orderItemsTitle" text="{orderView>/itemsTitle}" />
+                        </Toolbar>
+                    </headerToolbar>
+                    <columns>
+                        <Column id="orderItemsProductColumn">
+                            <Text id="orderItemsProductColumnText" text="{i18n>productColumn}" />
+                        </Column>
+                        <Column
+                            id="orderItemsUnitPriceColumn"
+                            hAlign="End"
+                            minScreenWidth="Tablet"
+                            demandPopin="true">
+                            <Text id="orderItemsUnitPriceColumnText" text="{i18n>unitPriceColumn}" />
+                        </Column>
+                        <Column
+                            id="orderItemsQuantityColumn"
+                            hAlign="End"
+                            minScreenWidth="Tablet"
+                            demandPopin="true">
+                            <Text id="orderItemsQuantityColumnText" text="{i18n>quantityColumn}" />
+                        </Column>
+                        <Column id="orderItemsRowTotalColumn" hAlign="End">
+                            <Text id="orderItemsRowTotalColumnText" text="{i18n>rowTotalColumn}" />
+                        </Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem id="orderItemsTableItem">
+                            <cells>
+                                <ObjectIdentifier id="orderItemProduct" title="{Product/Name}" />
+                                <ObjectNumber
+                                    id="orderItemUnitPrice"
+                                    number="{ path: 'UnitPrice', type: 'Decimal', constraints: { precision: 15, scale: 2 } }"
+                                    unit="{i18n>currency} / {Unit}" />
+                                <ObjectNumber
+                                    id="orderItemQuantity"
+                                    number="{Quantity}"
+                                    unit="{Unit}" />
+                                <ObjectNumber
+                                    id="orderItemRowTotal"
+                                    number="{ parts: ['Quantity', 'UnitPrice'], formatter: '.formatter.rowTotal' }"
+                                    unit="{i18n>currency}" />
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </semantic:content>
+    </semantic:SemanticPage>
 </mvc:View>

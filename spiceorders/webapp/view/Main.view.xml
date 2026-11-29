@@ -11,10 +11,12 @@
         <semantic:content>
             <List
                 id="orderList"
+                mode="SingleSelectMaster"
                 noDataText="{i18n>orderListNoData}"
                 growing="true"
                 growingScrollToLoad="true"
                 updateFinished=".onUpdateFinished"
+                selectionChange=".onSelectionChange"
                 items="{
                     path: '/Orders',
                     parameters: { expand: 'Customer', countMode: 'Inline' },

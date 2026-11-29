@@ -1,22 +1,50 @@
-sap.ui.define(["sap/ui/core/mvc/Controller"], (Controller) => {
-  "use strict";
+sap.ui.define(
+  [
+    "sap/ui/core/mvc/Controller",
+    "sap/ui/model/json/JSONModel",
+    "choam/spiceorders/model/formatter"
+  ],
+  (Controller, JSONModel, formatter) => {
+    "use strict";
 
-  return Controller.extend("choam.spiceorders.controller.Order", {
-    onInit() {
-      const router = this.getOwnerComponent().getRouter();
+    return Controller.extend("choam.spiceorders.controller.Order", {
+      formatter: formatter,
 
-      router
-        .getRoute("RouteOrder")
-        .attachPatternMatched(this._onOrderMatched, this);
-    },
+      onInit() {
+        const router = this.getOwnerComponent().getRouter();
 
-    _onOrderMatched(event) {
-      const orderId = event.getParameter("arguments").orderId;
+        this.getView().setModel(new JSONModel({ itemsTitle: "" }), "orderView");
 
-      this.getView()
-        .getModel("appView")
-        .setProperty("/layout", "TwoColumnsMidExpanded");
-      this.getView().bindElement(`/Orders(${orderId})`);
-    }
-  });
-});
+        router
+          .getRoute("RouteOrder")
+          .attachPatternMatched(this._onOrderMatched, this);
+      },
+
+      onItemsUpdateFinished(event) {
+        const total = event.getParameter("total");
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+
+        this.getView()
+          .getModel("orderView")
+          .setProperty(
+            "/itemsTitle",
+            resourceBundle.getText("orderItemsTitle", [total])
+          );
+      },
+
+      _onOrderMatched(event) {
+        const orderId = event.getParameter("arguments").orderId;
+
+        this.getView()
+          .getModel("appView")
+          .setProperty("/layout", "TwoColumnsMidExpanded");
+        this.getView().bindElement({
+          path: `/Orders(${orderId})`,
+          parameters: { expand: "Customer,Items/Product" }
+        });
+      }
+    });
+  }
+);

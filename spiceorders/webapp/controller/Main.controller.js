@@ -33,6 +33,9 @@ sap.ui.define(
         router
           .getRoute("RouteMain")
           .attachPatternMatched(this._onMainMatched, this);
+        router
+          .getRoute("RouteOrder")
+          .attachPatternMatched(this._onOrderMatched, this);
       },
 
       onUpdateFinished(event) {
@@ -47,6 +50,19 @@ sap.ui.define(
             "/title",
             resourceBundle.getText("orderListTitle", [total])
           );
+
+        this._syncListSelection();
+      },
+
+      onSelectionChange(event) {
+        const orderId = event
+          .getParameter("listItem")
+          .getBindingContext()
+          .getProperty("OrderID");
+
+        this.getOwnerComponent()
+          .getRouter()
+          .navTo("RouteOrder", { orderId: orderId });
       },
 
       onSearch(event) {
@@ -191,7 +207,32 @@ sap.ui.define(
       },
 
       _onMainMatched() {
+        this._currentOrderId = null;
+        this._syncListSelection();
         this.getView().getModel("appView").setProperty("/layout", "OneColumn");
+      },
+
+      _onOrderMatched(event) {
+        this._currentOrderId = Number(event.getParameter("arguments").orderId);
+        this._syncListSelection();
+      },
+
+      _syncListSelection() {
+        const list = this.byId("orderList");
+        const currentItem = list
+          .getItems()
+          .find(
+            (item) =>
+              item.getBindingContext() &&
+              item.getBindingContext().getProperty("OrderID") ===
+                this._currentOrderId
+          );
+
+        if (currentItem) {
+          list.setSelectedItem(currentItem);
+        } else {
+          list.removeSelections(true);
+        }
       }
     });
   }

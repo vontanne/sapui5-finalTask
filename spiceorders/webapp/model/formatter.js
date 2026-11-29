@@ -1,5 +1,7 @@
-sap.ui.define([], () => {
+sap.ui.define(["sap/ui/model/odata/type/Decimal"], (Decimal) => {
   "use strict";
+
+  const amountType = new Decimal(undefined, { precision: 15, scale: 2 });
 
   const statusTextKeys = {
     NEW: "statusNew",
@@ -28,6 +30,16 @@ sap.ui.define([], () => {
 
     statusState(status) {
       return statusStates[status] || "None";
+    },
+
+    rowTotal(quantity, unitPrice) {
+      if (!quantity || !unitPrice) {
+        return "";
+      }
+
+      const rowTotal = (quantity * Number(unitPrice)).toFixed(2);
+
+      return amountType.formatValue(rowTotal, "string");
     }
   };
 });
