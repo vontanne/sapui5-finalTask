@@ -36,6 +36,7 @@ sap.ui.define(
         router
           .getRoute("RouteOrder")
           .attachPatternMatched(this._onOrderMatched, this);
+        router.attachBypassed(this._onBypassed, this);
       },
 
       onUpdateFinished(event) {
@@ -214,6 +215,11 @@ sap.ui.define(
 
       _onOrderMatched(event) {
         this._currentOrderId = Number(event.getParameter("arguments").orderId);
+        this._syncListSelection();
+      },
+
+      _onBypassed() {
+        this._currentOrderId = null;
         this._syncListSelection();
       },
 

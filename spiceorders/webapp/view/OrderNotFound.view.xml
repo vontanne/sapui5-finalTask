@@ -1,0 +1,19 @@
+<mvc:View controllerName="choam.spiceorders.controller.OrderNotFound"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m">
+    <Page id="orderNotFoundPage" showHeader="false">
+        <IllustratedMessage
+            id="orderNotFoundMessage"
+            illustrationType="sapIllus-PageNotFound"
+            title="{i18n>orderNotFoundTitle}"
+            description="{i18n>orderNotFoundText}">
+            <additionalContent>
+                <Button
+                    id="showAllOrdersButton"
+                    text="{i18n>showAllOrdersButton}"
+                    type="Emphasized"
+                    press=".onShowAllOrders" />
+            </additionalContent>
+        </IllustratedMessage>
+    </Page>
+</mvc:View>

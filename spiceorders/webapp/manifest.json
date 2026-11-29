@@ -89,7 +89,10 @@
         "viewType": "XML",
         "path": "choam.spiceorders.view",
         "async": true,
-        "viewPath": "choam.spiceorders.view"
+        "viewPath": "choam.spiceorders.view",
+        "bypassed": {
+          "target": ["TargetMain", "TargetOrderNotFound"]
+        }
       },
       "routes": [
         {
@@ -111,6 +114,11 @@
         "TargetOrder": {
           "id": "Order",
           "name": "Order",
+          "controlAggregation": "midColumnPages"
+        },
+        "TargetOrderNotFound": {
+          "id": "OrderNotFound",
+          "name": "OrderNotFound",
           "controlAggregation": "midColumnPages"
         }
       }

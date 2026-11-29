@@ -40,10 +40,30 @@ sap.ui.define(
         this.getView()
           .getModel("appView")
           .setProperty("/layout", "TwoColumnsMidExpanded");
+
+        if (!/^\d+$/.test(orderId)) {
+          this._showOrderNotFound();
+          return;
+        }
+
         this.getView().bindElement({
           path: `/Orders(${orderId})`,
-          parameters: { expand: "Customer,Items/Product" }
+          parameters: { expand: "Customer,Items/Product" },
+          events: { change: this._onBindingChange.bind(this) }
         });
+      },
+
+      _onBindingChange() {
+        if (!this.getView().getElementBinding().getBoundContext()) {
+          this._showOrderNotFound();
+        }
+      },
+
+      _showOrderNotFound() {
+        this.getOwnerComponent()
+          .getRouter()
+          .getTargets()
+          .display("TargetOrderNotFound");
       }
     });
   }
