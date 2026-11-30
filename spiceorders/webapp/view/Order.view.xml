@@ -243,6 +243,12 @@
                 visible="{= !${orderView>/isEditMode} }"
                 press=".onEdit" />
         </semantic:editAction>
+        <semantic:deleteAction>
+            <semantic:DeleteAction
+                id="orderDeleteAction"
+                visible="{= !${orderView>/isEditMode} }"
+                press=".onDelete" />
+        </semantic:deleteAction>
         <semantic:fullScreenAction>
             <semantic:FullScreenAction
                 id="orderFullScreenAction"

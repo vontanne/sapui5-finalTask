@@ -99,6 +99,30 @@ sap.ui.define(
         this._leaveEditMode();
       },
 
+      onDelete() {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const orderId = this.getView()
+          .getBindingContext()
+          .getProperty("OrderID");
+
+        MessageBox.confirm(
+          resourceBundle.getText("deleteOrderQuestion", [orderId]),
+          {
+            actions: [MessageBox.Action.DELETE, MessageBox.Action.CANCEL],
+            emphasizedAction: MessageBox.Action.DELETE,
+            onClose: (action) => {
+              const isDeleteConfirmed = action === MessageBox.Action.DELETE;
+
+              if (isDeleteConfirmed) {
+                this._deleteOrder();
+              }
+            }
+          }
+        );
+      },
+
       onCustomerChange() {
         this._validateCustomer();
       },
@@ -196,6 +220,42 @@ sap.ui.define(
           events: { change: this._onBindingChange.bind(this) }
         });
         this._showOrderItems(Number(orderId));
+      },
+
+      _deleteOrder() {
+        const view = this.getView();
+        const model = view.getModel();
+        const order = view.getBindingContext();
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+
+        model.remove(order.getPath(), { groupId: "changes" });
+
+        view.setBusy(true);
+        model.submitChanges({
+          groupId: "changes",
+          success: (data) => {
+            const batchResponses = data.__batchResponses || [];
+            const hasFailedChange = batchResponses.some(
+              (response) => response.message
+            );
+
+            view.setBusy(false);
+
+            if (hasFailedChange) {
+              MessageBox.error(resourceBundle.getText("orderDeleteError"));
+              return;
+            }
+
+            MessageToast.show(resourceBundle.getText("orderDeleted"));
+            this.getOwnerComponent().getRouter().navTo("RouteMain");
+          },
+          error: () => {
+            view.setBusy(false);
+            MessageBox.error(resourceBundle.getText("orderDeleteError"));
+          }
+        });
       },
 
       _showOrderItems(orderId) {
