@@ -4,7 +4,6 @@ sap.ui.define(
     "sap/ui/model/json/JSONModel",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
-    "sap/ui/model/FilterType",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
     "choam/spiceorders/model/formatter"
@@ -14,7 +13,6 @@ sap.ui.define(
     JSONModel,
     Filter,
     FilterOperator,
-    FilterType,
     MessageToast,
     MessageBox,
     formatter
@@ -31,14 +29,22 @@ sap.ui.define(
           new JSONModel({
             itemsTitle: "",
             isEditMode: false,
+            isCreateMode: false,
+            chosenCustomer: null,
             removedItemIds: []
           }),
           "orderView"
         );
 
+        this._itemTemplate =
+          this.byId("orderItemsTable").getBindingInfo("items").template;
+
         router
           .getRoute("RouteOrder")
           .attachPatternMatched(this._onOrderMatched, this);
+        router
+          .getRoute("RouteNewOrder")
+          .attachPatternMatched(this._onNewOrderMatched, this);
         router.attachBeforeRouteMatched(this._onBeforeRouteMatched, this);
       },
 
@@ -54,6 +60,9 @@ sap.ui.define(
           .getModel("i18n")
           .getResourceBundle();
         const isOrderValid = this._validateOrder();
+        const isCreateMode = view
+          .getModel("orderView")
+          .getProperty("/isCreateMode");
 
         if (!isOrderValid) {
           this.byId("orderPage").setHeaderExpanded(true);
@@ -84,6 +93,11 @@ sap.ui.define(
               return;
             }
 
+            if (isCreateMode) {
+              this._showCreatedOrder();
+              return;
+            }
+
             MessageToast.show(resourceBundle.getText("orderSaved"));
             this._leaveEditMode();
             this.byId("orderItemsTable").getBinding("items").refresh();
@@ -96,7 +110,15 @@ sap.ui.define(
       },
 
       onCancel() {
+        const isCreateMode = this.getView()
+          .getModel("orderView")
+          .getProperty("/isCreateMode");
+
         this._leaveEditMode();
+
+        if (isCreateMode) {
+          this.getOwnerComponent().getRouter().navTo("RouteMain");
+        }
       },
 
       onDelete() {
@@ -123,8 +145,16 @@ sap.ui.define(
         );
       },
 
-      onCustomerChange() {
+      onCustomerChange(event) {
+        const chosenCustomer = event
+          .getParameter("selectedItem")
+          .getBindingContext()
+          .getObject();
+
         this._validateCustomer();
+        this.getView()
+          .getModel("orderView")
+          .setProperty("/chosenCustomer", chosenCustomer);
       },
 
       onDeliveryDateChange() {
@@ -137,14 +167,23 @@ sap.ui.define(
 
       onAddItem() {
         const itemsBinding = this.byId("orderItemsTable").getBinding("items");
-        const orderId = this.getView()
-          .getBindingContext()
-          .getProperty("OrderID");
-        const newItem = { OrderID: orderId, Quantity: 1 };
+        const isCreateMode = this.getView()
+          .getModel("orderView")
+          .getProperty("/isCreateMode");
         const isAtEnd = true;
-        const withoutExpand = { expand: "" };
 
-        itemsBinding.create(newItem, isAtEnd, withoutExpand);
+        if (isCreateMode) {
+          itemsBinding.create({ Quantity: 1 }, isAtEnd);
+        } else {
+          const orderId = this.getView()
+            .getBindingContext()
+            .getProperty("OrderID");
+          const newItem = { OrderID: orderId, Quantity: 1 };
+          const withoutExpand = { expand: "" };
+
+          itemsBinding.create(newItem, isAtEnd, withoutExpand);
+        }
+
         this._updateItemsTitle();
       },
 
@@ -201,13 +240,8 @@ sap.ui.define(
       _onOrderMatched(event) {
         const orderId = event.getParameter("arguments").orderId;
         const isOrderNumber = /^\d+$/.test(orderId);
-        const appViewModel = this.getView().getModel("appView");
-        const isFullScreen =
-          appViewModel.getProperty("/layout") === "MidColumnFullScreen";
 
-        if (!isFullScreen) {
-          appViewModel.setProperty("/layout", "TwoColumnsMidExpanded");
-        }
+        this._showOrderColumn();
 
         if (!isOrderNumber) {
           this._showOrderNotFound();
@@ -258,12 +292,75 @@ sap.ui.define(
         });
       },
 
-      _showOrderItems(orderId) {
-        const itemsBinding = this.byId("orderItemsTable").getBinding("items");
-        const orderFilter = new Filter("OrderID", FilterOperator.EQ, orderId);
+      async _onNewOrderMatched() {
+        const view = this.getView();
+        const model = view.getModel();
 
-        itemsBinding.filter(orderFilter, FilterType.Application);
-        itemsBinding.resume();
+        this._showOrderColumn();
+        view.unbindElement();
+        view.setBindingContext(null);
+        this._showNewOrderItems();
+        await model.metadataLoaded();
+
+        const newOrder = model.createEntry("/Orders", {
+          groupId: "changes",
+          properties: {
+            OrderDate: this._getToday(),
+            Status: "NEW",
+            Total: "0.00"
+          }
+        });
+
+        view.setBindingContext(newOrder);
+        this._updateItemsTitle();
+        this._clearFieldErrors();
+        this.byId("orderPage").setHeaderExpanded(true);
+        this._setEditMode(true);
+        this._setCreateMode(true);
+      },
+
+      _showCreatedOrder() {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const orderId = this.getView()
+          .getBindingContext()
+          .getProperty("OrderID");
+        const isHistoryReplaced = true;
+
+        MessageToast.show(resourceBundle.getText("orderCreated", [orderId]));
+        this._leaveEditMode();
+        this.getOwnerComponent()
+          .getRouter()
+          .navTo("RouteOrder", { orderId: orderId }, isHistoryReplaced);
+      },
+
+      _showOrderColumn() {
+        const appViewModel = this.getView().getModel("appView");
+        const isFullScreen =
+          appViewModel.getProperty("/layout") === "MidColumnFullScreen";
+
+        if (!isFullScreen) {
+          appViewModel.setProperty("/layout", "TwoColumnsMidExpanded");
+        }
+      },
+
+      _showOrderItems(orderId) {
+        this.byId("orderItemsTable").bindItems({
+          path: "/OrderItems",
+          parameters: { expand: "Product" },
+          filters: [new Filter("OrderID", FilterOperator.EQ, orderId)],
+          template: this._itemTemplate,
+          templateShareable: true
+        });
+      },
+
+      _showNewOrderItems() {
+        this.byId("orderItemsTable").bindItems({
+          path: "Items",
+          template: this._itemTemplate,
+          templateShareable: true
+        });
       },
 
       _onBeforeRouteMatched() {
@@ -289,7 +386,11 @@ sap.ui.define(
             shouldDeleteCreatedEntities
           );
         this._clearRemovedItems();
+        this.getView()
+          .getModel("orderView")
+          .setProperty("/chosenCustomer", null);
         this._setEditMode(false);
+        this._setCreateMode(false);
       },
 
       _removeSavedItem(item) {
@@ -507,6 +608,20 @@ sap.ui.define(
         this.getView()
           .getModel("orderView")
           .setProperty("/isEditMode", isEditMode);
+      },
+
+      _setCreateMode(isCreateMode) {
+        this.getView()
+          .getModel("orderView")
+          .setProperty("/isCreateMode", isCreateMode);
+      },
+
+      _getToday() {
+        const now = new Date();
+
+        return new Date(
+          Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+        );
       },
 
       _onBindingChange() {

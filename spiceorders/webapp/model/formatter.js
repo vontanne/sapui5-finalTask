@@ -28,6 +28,23 @@ sap.ui.define(["sap/ui/model/odata/type/Decimal"], (Decimal) => {
         : status;
     },
 
+    orderTitle(orderId) {
+      const resourceBundle = this.getOwnerComponent()
+        .getModel("i18n")
+        .getResourceBundle();
+      const isSavedOrder = Number.isInteger(orderId);
+
+      return isSavedOrder
+        ? `${resourceBundle.getText("orderTitle")} ${orderId}`
+        : resourceBundle.getText("newOrderTitle");
+    },
+
+    customerDetail(savedCustomerValue, chosenCustomerValue) {
+      const isSavedCustomerLoaded = savedCustomerValue !== undefined;
+
+      return isSavedCustomerLoaded ? savedCustomerValue : chosenCustomerValue;
+    },
+
     statusState(status) {
       return statusStates[status] || "None";
     },

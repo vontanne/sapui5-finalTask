@@ -11,7 +11,7 @@
     }">
     <semantic:SemanticPage id="orderPage" showFooter="{orderView>/isEditMode}">
         <semantic:titleHeading>
-            <Title id="orderPageTitle" text="{i18n>orderTitle} {OrderID}" />
+            <Title id="orderPageTitle" text="{ path: 'OrderID', formatter: '.formatter.orderTitle' }" />
         </semantic:titleHeading>
         <semantic:headerContent>
             <HBox id="orderHeader" wrap="Wrap">
@@ -87,6 +87,7 @@
                     <Select
                         id="orderStatusSelect"
                         selectedKey="{Status}"
+                        enabled="{= !${orderView>/isCreateMode} }"
                         visible="{orderView>/isEditMode}">
                         <core:Item id="orderStatusNewItem" key="NEW" text="{i18n>statusNew}" />
                         <core:Item id="orderStatusInTransitItem" key="IN_TRANSIT" text="{i18n>statusInTransit}" />
@@ -111,7 +112,9 @@
                                     editable="false"
                                     layout="ColumnLayout">
                                     <Label id="deliveryFormDestinationLabel" text="{i18n>destinationLabel}" />
-                                    <Text id="deliveryFormDestination" text="{Customer/Homeworld}" />
+                                    <Text
+                                        id="deliveryFormDestination"
+                                        text="{ parts: ['Customer/Homeworld', 'orderView>/chosenCustomer/Homeworld'], formatter: '.formatter.customerDetail' }" />
                                     <Label id="deliveryFormDateLabel" text="{i18n>deliveryDateLabel}" />
                                     <Text
                                         id="deliveryFormDate"
@@ -135,11 +138,17 @@
                                     editable="false"
                                     layout="ColumnLayout">
                                     <Label id="customerFormHouseLabel" text="{i18n>houseLabel}" />
-                                    <Text id="customerFormHouse" text="{Customer/Name}" />
+                                    <Text
+                                        id="customerFormHouse"
+                                        text="{ parts: ['Customer/Name', 'orderView>/chosenCustomer/Name'], formatter: '.formatter.customerDetail' }" />
                                     <Label id="customerFormLeaderLabel" text="{i18n>leaderLabel}" />
-                                    <Text id="customerFormLeader" text="{Customer/Leader}" />
+                                    <Text
+                                        id="customerFormLeader"
+                                        text="{ parts: ['Customer/Leader', 'orderView>/chosenCustomer/Leader'], formatter: '.formatter.customerDetail' }" />
                                     <Label id="customerFormHomeworldLabel" text="{i18n>homeworldLabel}" />
-                                    <Text id="customerFormHomeworld" text="{Customer/Homeworld}" />
+                                    <Text
+                                        id="customerFormHomeworld"
+                                        text="{ parts: ['Customer/Homeworld', 'orderView>/chosenCustomer/Homeworld'], formatter: '.formatter.customerDetail' }" />
                                 </form:SimpleForm>
                             </content>
                         </IconTabFilter>
@@ -149,7 +158,7 @@
                     id="orderItemsTable"
                     class="sapUiSmallMarginTop"
                     mode="{= ${orderView>/isEditMode} ? 'Delete' : 'None' }"
-                    items="{ path: '/OrderItems', parameters: { expand: 'Product' }, suspended: true }"
+                    items="{ path: '/OrderItems', parameters: { expand: 'Product' }, suspended: true, templateShareable: true }"
                     delete=".onDeleteItem"
                     updateFinished=".onItemsUpdateFinished">
                     <headerToolbar>
@@ -212,7 +221,8 @@
                                 <ObjectNumber
                                     id="orderItemUnitPrice"
                                     number="{ path: 'UnitPrice', type: 'Decimal', constraints: { precision: 15, scale: 2 } }"
-                                    unit="{i18n>currency} / {Unit}" />
+                                    unit="{i18n>currency} / {Unit}"
+                                    visible="{= ${UnitPrice} !== undefined }" />
                                 <VBox id="orderItemQuantityCell" alignItems="End">
                                     <ObjectNumber
                                         id="orderItemQuantity"
@@ -230,7 +240,8 @@
                                 <ObjectNumber
                                     id="orderItemRowTotal"
                                     number="{ parts: ['Quantity', 'UnitPrice'], formatter: '.formatter.rowTotal' }"
-                                    unit="{i18n>currency}" />
+                                    unit="{i18n>currency}"
+                                    visible="{= ${UnitPrice} !== undefined }" />
                             </cells>
                         </ColumnListItem>
                     </items>

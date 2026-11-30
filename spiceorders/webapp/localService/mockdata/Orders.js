@@ -1,3 +1,36 @@
+exports.generateKey = function () {
+  const isFirstNewOrder = this.lastOrderId === undefined;
+
+  if (isFirstNewOrder) {
+    const initialOrders = require("./Orders.json");
+
+    this.lastOrderId = Math.max(...initialOrders.map((order) => order.OrderID));
+  }
+
+  this.lastOrderId += 1;
+
+  return this.lastOrderId;
+};
+
+exports.addEntry = async function (order, odataRequest) {
+  const newItems = order.Items || [];
+
+  delete order.Items;
+  await this.base.addEntry(order, odataRequest);
+
+  const orderItems = await this.base.getEntityInterface("OrderItems");
+  const allItems = await orderItems.fetchEntries({}, odataRequest);
+  let lastItemId = Math.max(...allItems.map((item) => item.ItemID));
+
+  for (const newItem of newItems) {
+    lastItemId += 1;
+    await orderItems.addEntry(
+      { ...newItem, ItemID: lastItemId, OrderID: order.OrderID },
+      odataRequest
+    );
+  }
+};
+
 exports.removeEntry = async function (keyValues, odataRequest) {
   const orderItems = await this.base.getEntityInterface("OrderItems");
   const itemsOfOrder = await orderItems.fetchEntries(

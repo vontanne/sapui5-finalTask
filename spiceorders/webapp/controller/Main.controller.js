@@ -36,6 +36,9 @@ sap.ui.define(
         router
           .getRoute("RouteOrder")
           .attachPatternMatched(this._onOrderMatched, this);
+        router
+          .getRoute("RouteNewOrder")
+          .attachPatternMatched(this._onNewOrderMatched, this);
         router.attachBypassed(this._onBypassed, this);
       },
 
@@ -64,6 +67,10 @@ sap.ui.define(
         this.getOwnerComponent()
           .getRouter()
           .navTo("RouteOrder", { orderId: orderId });
+      },
+
+      onAdd() {
+        this.getOwnerComponent().getRouter().navTo("RouteNewOrder");
       },
 
       onSearch(event) {
@@ -219,6 +226,11 @@ sap.ui.define(
         const isOrderNumber = /^\d+$/.test(orderId);
 
         this._currentOrderId = isOrderNumber ? Number(orderId) : null;
+        this._syncListSelection();
+      },
+
+      _onNewOrderMatched() {
+        this._currentOrderId = null;
         this._syncListSelection();
       },
 

@@ -78,5 +78,8 @@
                 </ObjectListItem>
             </List>
         </semantic:content>
+        <semantic:addAction>
+            <semantic:AddAction id="orderAddAction" press=".onAdd" />
+        </semantic:addAction>
     </semantic:SemanticPage>
 </mvc:View>

@@ -101,6 +101,11 @@
           "target": ["TargetMain"]
         },
         {
+          "name": "RouteNewOrder",
+          "pattern": "Orders/new",
+          "target": ["TargetMain", "TargetOrder"]
+        },
+        {
           "name": "RouteOrder",
           "pattern": "Orders/{orderId}",
           "target": ["TargetMain", "TargetOrder"]
