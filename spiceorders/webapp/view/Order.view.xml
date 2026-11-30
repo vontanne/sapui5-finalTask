@@ -260,6 +260,12 @@
                 visible="{= !${orderView>/isEditMode} }"
                 press=".onDelete" />
         </semantic:deleteAction>
+        <semantic:sendEmailAction>
+            <semantic:SendEmailAction
+                id="orderSendEmailAction"
+                visible="{= !${orderView>/isEditMode} }"
+                press=".onSendEmail" />
+        </semantic:sendEmailAction>
         <semantic:fullScreenAction>
             <semantic:FullScreenAction
                 id="orderFullScreenAction"

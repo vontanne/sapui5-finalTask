@@ -6,6 +6,7 @@ sap.ui.define(
     "sap/ui/model/FilterOperator",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
+    "sap/m/library",
     "choam/spiceorders/model/formatter"
   ],
   (
@@ -15,6 +16,7 @@ sap.ui.define(
     FilterOperator,
     MessageToast,
     MessageBox,
+    mobileLibrary,
     formatter
   ) => {
     "use strict";
@@ -219,6 +221,26 @@ sap.ui.define(
       onItemQuantityChange(event) {
         this._validateItemQuantity(event.getSource());
         this._updateOrderTotal();
+      },
+
+      onSendEmail() {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const order = this.getView().getBindingContext();
+        const orderId = order.getProperty("OrderID");
+        const customerName = order.getProperty("Customer/Name");
+        const orderLink = window.location.href;
+
+        mobileLibrary.URLHelper.triggerEmail(
+          null,
+          resourceBundle.getText("sendEmailSubject", [orderId]),
+          resourceBundle.getText("sendEmailMessage", [
+            orderId,
+            customerName,
+            orderLink
+          ])
+        );
       },
 
       onFullScreen() {
