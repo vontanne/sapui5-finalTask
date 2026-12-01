@@ -61,6 +61,7 @@ sap.ui.define(
         const resourceBundle = this.getOwnerComponent()
           .getModel("i18n")
           .getResourceBundle();
+        const order = view.getBindingContext();
         const isOrderValid = this._validateOrder();
         const isCreateMode = view
           .getModel("orderView")
@@ -79,6 +80,7 @@ sap.ui.define(
           return;
         }
 
+        this._removeItemsOnSave();
         view.setBusy(true);
         view.getModel().submitChanges({
           groupId: "changes",
@@ -91,22 +93,23 @@ sap.ui.define(
             view.setBusy(false);
 
             if (hasFailedChange) {
-              MessageBox.error(resourceBundle.getText("orderSaveError"));
+              this._handleSaveError();
               return;
             }
 
             if (isCreateMode) {
-              this._showCreatedOrder();
+              this._showCreatedOrder(
+                order,
+                this._getCreatedOrderId(batchResponses)
+              );
               return;
             }
 
-            MessageToast.show(resourceBundle.getText("orderSaved"));
-            this._leaveEditMode();
-            this.byId("orderItemsTable").getBinding("items").refresh();
+            this._showSavedOrder(order);
           },
           error: () => {
             view.setBusy(false);
-            MessageBox.error(resourceBundle.getText("orderSaveError"));
+            this._handleSaveError();
           }
         });
       },
@@ -270,12 +273,33 @@ sap.ui.define(
           return;
         }
 
+        this._showOrder(Number(orderId));
+      },
+
+      _showOrder(orderId) {
+        this._orderId = orderId;
         this.getView().bindElement({
           path: `/Orders(${orderId})`,
           parameters: { expand: "Customer" },
           events: { change: this._onBindingChange.bind(this) }
         });
-        this._showOrderItems(Number(orderId));
+        this._showOrderItems(orderId);
+      },
+
+      _handleSaveError() {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const viewModel = this.getView().getModel("orderView");
+        const isEditMode = viewModel.getProperty("/isEditMode");
+        const isCreateMode = viewModel.getProperty("/isCreateMode");
+        const isSavedOrderEdited = isEditMode && !isCreateMode;
+
+        MessageBox.error(resourceBundle.getText("orderSaveError"));
+
+        if (isSavedOrderEdited) {
+          this._showOrder(this._orderId);
+        }
       },
 
       _deleteOrder() {
@@ -304,8 +328,13 @@ sap.ui.define(
               return;
             }
 
+            const isDeletedOrderShown = view.getBindingContext() === order;
+
             MessageToast.show(resourceBundle.getText("orderDeleted"));
-            this.getOwnerComponent().getRouter().navTo("RouteMain");
+
+            if (isDeletedOrderShown) {
+              this.getOwnerComponent().getRouter().navTo("RouteMain");
+            }
           },
           error: () => {
             view.setBusy(false);
@@ -341,16 +370,43 @@ sap.ui.define(
         this._setCreateMode(true);
       },
 
-      _showCreatedOrder() {
+      _getCreatedOrderId(batchResponses) {
+        const [createResponse] = batchResponses.flatMap(
+          (response) => response.__changeResponses || []
+        );
+
+        return createResponse.data.OrderID;
+      },
+
+      _showSavedOrder(order) {
         const resourceBundle = this.getOwnerComponent()
           .getModel("i18n")
           .getResourceBundle();
-        const orderId = this.getView()
-          .getBindingContext()
-          .getProperty("OrderID");
+        const isStillEditing = this._isStillEditing(order);
+
+        MessageToast.show(resourceBundle.getText("orderSaved"));
+
+        if (!isStillEditing) {
+          return;
+        }
+
+        this._leaveEditMode();
+        this.byId("orderItemsTable").getBinding("items").refresh();
+      },
+
+      _showCreatedOrder(order, orderId) {
+        const resourceBundle = this.getOwnerComponent()
+          .getModel("i18n")
+          .getResourceBundle();
+        const isStillEditing = this._isStillEditing(order);
         const isHistoryReplaced = true;
 
         MessageToast.show(resourceBundle.getText("orderCreated", [orderId]));
+
+        if (!isStillEditing) {
+          return;
+        }
+
         this._leaveEditMode();
         this.getOwnerComponent()
           .getRouter()
@@ -422,11 +478,23 @@ sap.ui.define(
         const removedItemIds = viewModel.getProperty("/removedItemIds");
 
         model.resetChanges([itemPath]);
-        model.remove(itemPath, { groupId: "changes" });
         viewModel.setProperty("/removedItemIds", [
           ...removedItemIds,
           item.getProperty("ItemID")
         ]);
+      },
+
+      _removeItemsOnSave() {
+        const model = this.getView().getModel();
+        const removedItemIds = this.getView()
+          .getModel("orderView")
+          .getProperty("/removedItemIds");
+
+        removedItemIds.forEach((itemId) => {
+          const itemPath = model.createKey("/OrderItems", { ItemID: itemId });
+
+          model.remove(itemPath, { groupId: "changes" });
+        });
       },
 
       _clearRemovedItems() {
@@ -626,6 +694,15 @@ sap.ui.define(
         return quantity * Number(unitPrice);
       },
 
+      _isStillEditing(order) {
+        const isEditMode = this.getView()
+          .getModel("orderView")
+          .getProperty("/isEditMode");
+        const isSameOrder = this.getView().getBindingContext() === order;
+
+        return isEditMode && isSameOrder;
+      },
+
       _setEditMode(isEditMode) {
         this.getView()
           .getModel("orderView")
@@ -650,10 +727,15 @@ sap.ui.define(
         const isOrderFound = Boolean(
           this.getView().getElementBinding().getBoundContext()
         );
+        const isEditMode = this.getView()
+          .getModel("orderView")
+          .getProperty("/isEditMode");
 
-        if (!isOrderFound) {
-          this._showOrderNotFound();
+        if (isOrderFound || isEditMode) {
+          return;
         }
+
+        this._showOrderNotFound();
       },
 
       _showOrderNotFound() {

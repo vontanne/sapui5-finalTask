@@ -20,7 +20,7 @@ exports.addEntry = async function (order, odataRequest) {
 
   const orderItems = await this.base.getEntityInterface("OrderItems");
   const allItems = await orderItems.fetchEntries({}, odataRequest);
-  let lastItemId = Math.max(...allItems.map((item) => item.ItemID));
+  let lastItemId = Math.max(0, ...allItems.map((item) => item.ItemID));
 
   for (const newItem of newItems) {
     lastItemId += 1;
