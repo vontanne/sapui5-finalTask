@@ -50,6 +50,10 @@ sap.ui.define(
         router.attachBeforeRouteMatched(this._onBeforeRouteMatched, this);
       },
 
+      onExit() {
+        this._itemTemplate.destroy();
+      },
+
       onEdit() {
         this._clearFieldErrors();
         this.byId("orderPage").setHeaderExpanded(true);

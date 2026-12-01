@@ -25,6 +25,7 @@
                         id="orderCustomerSelectLabel"
                         text="{i18n>customerLabel}"
                         labelFor="orderCustomerSelect"
+                        required="true"
                         visible="{orderView>/isEditMode}" />
                     <Select
                         id="orderCustomerSelect"
@@ -58,6 +59,7 @@
                         id="orderDeliveryDatePickerLabel"
                         text="{i18n>deliveryDateLabel}"
                         labelFor="orderDeliveryDatePicker"
+                        required="true"
                         visible="{orderView>/isEditMode}" />
                     <DatePicker
                         id="orderDeliveryDatePicker"
@@ -78,7 +80,7 @@
                         unit="{i18n>currency}" />
                 </VBox>
                 <VBox id="orderHeaderStatusBox" class="sapUiSmallMarginBottom">
-                    <Label id="orderHeaderStatusLabel" text="{i18n>statusLabel}" />
+                    <Label id="orderHeaderStatusLabel" text="{i18n>statusLabel}" labelFor="orderStatusSelect" />
                     <ObjectStatus
                         id="orderHeaderStatus"
                         text="{ path: 'Status', formatter: '.formatter.statusText' }"
@@ -99,16 +101,17 @@
         </semantic:headerContent>
         <semantic:content>
             <VBox id="orderContent">
-                <IconTabBar id="orderTabBar">
+                <IconTabBar id="orderTabBar" headerBackgroundDesign="Transparent">
                     <items>
                         <IconTabFilter
                             id="deliveryTab"
                             key="delivery"
                             icon="sap-icon://shipping-status"
-                            text="{i18n>deliveryTab}">
+                            tooltip="{i18n>deliveryTab}">
                             <content>
                                 <form:SimpleForm
                                     id="deliveryForm"
+                                    title="{i18n>deliveryFormTitle}"
                                     editable="false"
                                     layout="ColumnLayout">
                                     <Label id="deliveryFormDestinationLabel" text="{i18n>destinationLabel}" />
@@ -131,10 +134,11 @@
                             id="customerTab"
                             key="customer"
                             icon="sap-icon://customer"
-                            text="{i18n>customerTab}">
+                            tooltip="{i18n>customerTab}">
                             <content>
                                 <form:SimpleForm
                                     id="customerForm"
+                                    title="{i18n>customerFormTitle}"
                                     editable="false"
                                     layout="ColumnLayout">
                                     <Label id="customerFormHouseLabel" text="{i18n>houseLabel}" />
@@ -214,7 +218,7 @@
                                         forceSelection="false"
                                         visible="{orderView>/isEditMode}"
                                         change=".onItemProductChange"
-                                        items="{ path: '/Products', sorter: { path: 'Name' } }">
+                                        items="{ path: '/Products', sorter: { path: 'Name' }, templateShareable: false }">
                                         <core:Item id="orderItemProductItem" key="{ProductID}" text="{Name}" />
                                     </Select>
                                 </VBox>
