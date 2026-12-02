@@ -67,6 +67,12 @@ sap.ui.define(["sap/ui/model/odata/type/Decimal"], (Decimal) => {
       return !isRemoved;
     },
 
+    isProductAvailable(usedProductIds, productId) {
+      const isProductUsed = usedProductIds.includes(productId);
+
+      return !isProductUsed;
+    },
+
     isFullScreenButtonVisible(isPhone, layout) {
       const isFullScreen = layout === "MidColumnFullScreen";
 

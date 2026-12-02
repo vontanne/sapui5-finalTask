@@ -173,6 +173,7 @@
                                 id="orderAddItemButton"
                                 text="{i18n>addItemButton}"
                                 icon="sap-icon://add"
+                                enabled="{= ${orderView>/itemCount} &lt; ${orderView>/productCount} }"
                                 visible="{orderView>/isEditMode}"
                                 press=".onAddItem" />
                         </Toolbar>
@@ -219,7 +220,14 @@
                                         visible="{orderView>/isEditMode}"
                                         change=".onItemProductChange"
                                         items="{ path: '/Products', sorter: { path: 'Name' }, templateShareable: false }">
-                                        <core:Item id="orderItemProductItem" key="{ProductID}" text="{Name}" />
+                                        <core:Item
+                                            id="orderItemProductItem"
+                                            key="{ProductID}"
+                                            text="{Name}"
+                                            enabled="{
+                                                parts: ['orderView>/usedProductIds', 'ProductID'],
+                                                formatter: '.formatter.isProductAvailable'
+                                            }" />
                                     </Select>
                                 </VBox>
                                 <ObjectNumber

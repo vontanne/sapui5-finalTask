@@ -26,17 +26,24 @@ sap.ui.define(
 
       onInit() {
         const router = this.getOwnerComponent().getRouter();
+        const viewModel = new JSONModel({
+          itemsTitle: "",
+          itemCount: 0,
+          isEditMode: false,
+          isCreateMode: false,
+          chosenCustomer: null,
+          removedItemIds: [],
+          usedProductIds: [],
+          productCount: null
+        });
 
-        this.getView().setModel(
-          new JSONModel({
-            itemsTitle: "",
-            isEditMode: false,
-            isCreateMode: false,
-            chosenCustomer: null,
-            removedItemIds: []
-          }),
-          "orderView"
-        );
+        this.getView().setModel(viewModel, "orderView");
+        this.getOwnerComponent()
+          .getModel()
+          .read("/Products/$count", {
+            success: (productCount) =>
+              viewModel.setProperty("/productCount", Number(productCount))
+          });
 
         this._itemTemplate =
           this.byId("orderItemsTable").getBindingInfo("items").template;
@@ -175,6 +182,7 @@ sap.ui.define(
 
       onItemsUpdateFinished() {
         this._updateItemsTitle();
+        this._updateUsedProducts();
       },
 
       onAddItem() {
@@ -210,6 +218,7 @@ sap.ui.define(
         }
 
         this._updateItemsTitle();
+        this._updateUsedProducts();
         this._updateOrderTotal();
       },
 
@@ -225,6 +234,7 @@ sap.ui.define(
         model.setProperty("Unit", product.Unit, item);
         model.setProperty("UnitPrice", product.UnitPrice, item);
         this._validateItemProduct(productSelect);
+        this._updateUsedProducts();
         this._updateOrderTotal();
       },
 
@@ -516,14 +526,24 @@ sap.ui.define(
         const resourceBundle = this.getOwnerComponent()
           .getModel("i18n")
           .getResourceBundle();
+        const viewModel = this.getView().getModel("orderView");
         const itemCount = this._getShownItems().length;
+
+        viewModel.setProperty(
+          "/itemsTitle",
+          resourceBundle.getText("orderItemsTitle", [itemCount])
+        );
+        viewModel.setProperty("/itemCount", itemCount);
+      },
+
+      _updateUsedProducts() {
+        const usedProductIds = this._getShownItems().map((item) =>
+          item.getProperty("ProductID")
+        );
 
         this.getView()
           .getModel("orderView")
-          .setProperty(
-            "/itemsTitle",
-            resourceBundle.getText("orderItemsTitle", [itemCount])
-          );
+          .setProperty("/usedProductIds", usedProductIds);
       },
 
       _validateOrder() {
