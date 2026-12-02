@@ -1,5 +1,4 @@
 <mvc:View controllerName="choam.spiceorders.controller.Order"
-    busyIndicatorDelay="0"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns:core="sap.ui.core"
     xmlns="sap.m"
@@ -162,6 +161,7 @@
                     id="orderItemsTable"
                     class="sapUiSmallMarginTop"
                     mode="{= ${orderView>/isEditMode} ? 'Delete' : 'None' }"
+                    noDataText="{i18n>orderItemsNoData}"
                     items="{ path: '/OrderItems', parameters: { expand: 'Product' }, suspended: true, templateShareable: true }"
                     delete=".onDeleteItem"
                     updateFinished=".onItemsUpdateFinished">

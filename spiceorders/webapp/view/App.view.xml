@@ -1,5 +1,6 @@
 <mvc:View controllerName="choam.spiceorders.controller.App"
     displayBlock="true"
+    busyIndicatorDelay="0"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns="sap.m"
     xmlns:f="sap.f">

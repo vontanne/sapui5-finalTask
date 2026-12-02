@@ -1,6 +1,6 @@
 sap.ui.define(
   [
-    "sap/ui/core/mvc/Controller",
+    "choam/spiceorders/controller/BaseController",
     "sap/ui/model/json/JSONModel",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
@@ -10,7 +10,7 @@ sap.ui.define(
     "choam/spiceorders/model/formatter"
   ],
   (
-    Controller,
+    BaseController,
     JSONModel,
     Filter,
     FilterOperator,
@@ -21,7 +21,7 @@ sap.ui.define(
   ) => {
     "use strict";
 
-    return Controller.extend("choam.spiceorders.controller.Order", {
+    return BaseController.extend("choam.spiceorders.controller.Order", {
       formatter: formatter,
 
       onInit() {
@@ -62,6 +62,7 @@ sap.ui.define(
 
       onSave() {
         const view = this.getView();
+        const appView = this.getOwnerComponent().getRootControl();
         const resourceBundle = this.getOwnerComponent()
           .getModel("i18n")
           .getResourceBundle();
@@ -85,7 +86,7 @@ sap.ui.define(
         }
 
         this._removeItemsOnSave();
-        view.setBusy(true);
+        appView.setBusy(true);
         view.getModel().submitChanges({
           groupId: "changes",
           success: (data) => {
@@ -94,7 +95,7 @@ sap.ui.define(
               (response) => response.message
             );
 
-            view.setBusy(false);
+            appView.setBusy(false);
 
             if (hasFailedChange) {
               this._handleSaveError();
@@ -112,7 +113,7 @@ sap.ui.define(
             this._showSavedOrder(order);
           },
           error: () => {
-            view.setBusy(false);
+            appView.setBusy(false);
             this._handleSaveError();
           }
         });
@@ -123,11 +124,13 @@ sap.ui.define(
           .getModel("orderView")
           .getProperty("/isCreateMode");
 
-        this._leaveEditMode();
+        this.askBeforeDiscarding(() => {
+          this._leaveEditMode();
 
-        if (isCreateMode) {
-          this.getOwnerComponent().getRouter().navTo("RouteMain");
-        }
+          if (isCreateMode) {
+            this.getOwnerComponent().getRouter().navTo("RouteMain");
+          }
+        });
       },
 
       onDelete() {
@@ -263,7 +266,7 @@ sap.ui.define(
       },
 
       onClose() {
-        this.getOwnerComponent().getRouter().navTo("RouteMain");
+        this.navToSafely("RouteMain");
       },
 
       _onOrderMatched(event) {
@@ -308,6 +311,7 @@ sap.ui.define(
 
       _deleteOrder() {
         const view = this.getView();
+        const appView = this.getOwnerComponent().getRootControl();
         const model = view.getModel();
         const order = view.getBindingContext();
         const resourceBundle = this.getOwnerComponent()
@@ -316,7 +320,7 @@ sap.ui.define(
 
         model.remove(order.getPath(), { groupId: "changes" });
 
-        view.setBusy(true);
+        appView.setBusy(true);
         model.submitChanges({
           groupId: "changes",
           success: (data) => {
@@ -325,7 +329,7 @@ sap.ui.define(
               (response) => response.message
             );
 
-            view.setBusy(false);
+            appView.setBusy(false);
 
             if (hasFailedChange) {
               MessageBox.error(resourceBundle.getText("orderDeleteError"));
@@ -341,7 +345,7 @@ sap.ui.define(
             }
           },
           error: () => {
-            view.setBusy(false);
+            appView.setBusy(false);
             MessageBox.error(resourceBundle.getText("orderDeleteError"));
           }
         });
@@ -456,17 +460,7 @@ sap.ui.define(
       },
 
       _leaveEditMode() {
-        const allChanges = undefined;
-        const shouldAbortDeferredRequests = true;
-        const shouldDeleteCreatedEntities = true;
-
-        this.getView()
-          .getModel()
-          .resetChanges(
-            allChanges,
-            shouldAbortDeferredRequests,
-            shouldDeleteCreatedEntities
-          );
+        this.discardChanges();
         this._clearRemovedItems();
         this.getView()
           .getModel("orderView")

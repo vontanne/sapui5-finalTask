@@ -1,6 +1,6 @@
 sap.ui.define(
   [
-    "sap/ui/core/mvc/Controller",
+    "choam/spiceorders/controller/BaseController",
     "sap/ui/model/json/JSONModel",
     "sap/ui/model/Filter",
     "sap/ui/model/FilterOperator",
@@ -9,7 +9,7 @@ sap.ui.define(
     "choam/spiceorders/model/formatter"
   ],
   (
-    Controller,
+    BaseController,
     JSONModel,
     Filter,
     FilterOperator,
@@ -19,7 +19,7 @@ sap.ui.define(
   ) => {
     "use strict";
 
-    return Controller.extend("choam.spiceorders.controller.Main", {
+    return BaseController.extend("choam.spiceorders.controller.Main", {
       formatter: formatter,
 
       onInit() {
@@ -64,13 +64,12 @@ sap.ui.define(
           .getBindingContext()
           .getProperty("OrderID");
 
-        this.getOwnerComponent()
-          .getRouter()
-          .navTo("RouteOrder", { orderId: orderId });
+        this.navToSafely("RouteOrder", { orderId: orderId });
+        this._syncListSelection();
       },
 
       onAdd() {
-        this.getOwnerComponent().getRouter().navTo("RouteNewOrder");
+        this.navToSafely("RouteNewOrder");
       },
 
       onSearch(event) {

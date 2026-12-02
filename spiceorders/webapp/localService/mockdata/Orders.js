@@ -31,6 +31,21 @@ exports.addEntry = async function (order, odataRequest) {
   }
 };
 
+exports.updateEntry = async function (
+  keyValues,
+  updatedData,
+  patchData,
+  odataRequest
+) {
+  const totalAsText = Number(updatedData.Total).toFixed(2);
+
+  await this.base.updateEntry(
+    keyValues,
+    { ...updatedData, Total: totalAsText },
+    odataRequest
+  );
+};
+
 exports.removeEntry = async function (keyValues, odataRequest) {
   const orderItems = await this.base.getEntityInterface("OrderItems");
   const itemsOfOrder = await orderItems.fetchEntries(
