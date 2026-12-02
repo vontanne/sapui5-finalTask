@@ -1,0 +1,309 @@
+<mvc:View controllerName="choam.spiceorders.controller.Order"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns="sap.m"
+    xmlns:semantic="sap.f.semantic"
+    xmlns:form="sap.ui.layout.form"
+    core:require="{
+        Decimal: 'sap/ui/model/odata/type/Decimal',
+        DateTime: 'sap/ui/model/odata/type/DateTime'
+    }">
+    <semantic:SemanticPage id="orderPage" showFooter="{orderView>/isEditMode}">
+        <semantic:titleHeading>
+            <Title id="orderPageTitle" text="{ path: 'OrderID', formatter: '.formatter.orderTitle' }" />
+        </semantic:titleHeading>
+        <semantic:headerContent>
+            <HBox id="orderHeader" wrap="Wrap">
+                <VBox id="orderHeaderInfo" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                    <ObjectAttribute
+                        id="orderHeaderCustomer"
+                        title="{i18n>customerLabel}"
+                        text="{Customer/Name}"
+                        visible="{= !${orderView>/isEditMode} }" />
+                    <Label
+                        id="orderCustomerSelectLabel"
+                        text="{i18n>customerLabel}"
+                        labelFor="orderCustomerSelect"
+                        required="true"
+                        visible="{orderView>/isEditMode}" />
+                    <Select
+                        id="orderCustomerSelect"
+                        selectedKey="{CustomerID}"
+                        forceSelection="false"
+                        visible="{orderView>/isEditMode}"
+                        change=".onCustomerChange"
+                        items="{ path: '/Houses', sorter: { path: 'Name' } }">
+                        <core:Item id="orderCustomerItem" key="{HouseID}" text="{Name}" />
+                    </Select>
+                    <ObjectAttribute
+                        id="orderHeaderOrderDate"
+                        title="{i18n>orderDateLabel}"
+                        text="{
+                            path: 'OrderDate',
+                            type: 'DateTime',
+                            constraints: { displayFormat: 'Date' },
+                            formatOptions: { style: 'medium' }
+                        }" />
+                    <ObjectAttribute
+                        id="orderHeaderDeliveryDate"
+                        title="{i18n>deliveryDateLabel}"
+                        text="{
+                            path: 'DeliveryDate',
+                            type: 'DateTime',
+                            constraints: { displayFormat: 'Date' },
+                            formatOptions: { style: 'medium' }
+                        }"
+                        visible="{= !${orderView>/isEditMode} }" />
+                    <Label
+                        id="orderDeliveryDatePickerLabel"
+                        text="{i18n>deliveryDateLabel}"
+                        labelFor="orderDeliveryDatePicker"
+                        required="true"
+                        visible="{orderView>/isEditMode}" />
+                    <DatePicker
+                        id="orderDeliveryDatePicker"
+                        change=".onDeliveryDateChange"
+                        value="{
+                            path: 'DeliveryDate',
+                            type: 'DateTime',
+                            constraints: { displayFormat: 'Date' },
+                            formatOptions: { style: 'medium' }
+                        }"
+                        visible="{orderView>/isEditMode}" />
+                </VBox>
+                <VBox id="orderHeaderTotalBox" class="sapUiMediumMarginEnd sapUiSmallMarginBottom">
+                    <Label id="orderHeaderTotalLabel" text="{i18n>totalLabel}" />
+                    <ObjectNumber
+                        id="orderHeaderTotal"
+                        number="{ path: 'Total', type: 'Decimal', constraints: { precision: 15, scale: 2 } }"
+                        unit="{i18n>currency}" />
+                </VBox>
+                <VBox id="orderHeaderStatusBox" class="sapUiSmallMarginBottom">
+                    <Label id="orderHeaderStatusLabel" text="{i18n>statusLabel}" labelFor="orderStatusSelect" />
+                    <ObjectStatus
+                        id="orderHeaderStatus"
+                        text="{ path: 'Status', formatter: '.formatter.statusText' }"
+                        state="{ path: 'Status', formatter: '.formatter.statusState' }"
+                        visible="{= !${orderView>/isEditMode} }" />
+                    <Select
+                        id="orderStatusSelect"
+                        selectedKey="{Status}"
+                        enabled="{= !${orderView>/isCreateMode} }"
+                        visible="{orderView>/isEditMode}">
+                        <core:Item id="orderStatusNewItem" key="NEW" text="{i18n>statusNew}" />
+                        <core:Item id="orderStatusInTransitItem" key="IN_TRANSIT" text="{i18n>statusInTransit}" />
+                        <core:Item id="orderStatusDeliveredItem" key="DELIVERED" text="{i18n>statusDelivered}" />
+                        <core:Item id="orderStatusCancelledItem" key="CANCELLED" text="{i18n>statusCancelled}" />
+                    </Select>
+                </VBox>
+            </HBox>
+        </semantic:headerContent>
+        <semantic:content>
+            <VBox id="orderContent">
+                <IconTabBar id="orderTabBar" headerBackgroundDesign="Transparent">
+                    <items>
+                        <IconTabFilter
+                            id="deliveryTab"
+                            key="delivery"
+                            icon="sap-icon://shipping-status"
+                            tooltip="{i18n>deliveryTab}">
+                            <content>
+                                <form:SimpleForm
+                                    id="deliveryForm"
+                                    title="{i18n>deliveryFormTitle}"
+                                    editable="false"
+                                    layout="ColumnLayout">
+                                    <Label id="deliveryFormDestinationLabel" text="{i18n>destinationLabel}" />
+                                    <Text
+                                        id="deliveryFormDestination"
+                                        text="{ parts: ['Customer/Homeworld', 'orderView>/chosenCustomer/Homeworld'], formatter: '.formatter.customerDetail' }" />
+                                    <Label id="deliveryFormDateLabel" text="{i18n>deliveryDateLabel}" />
+                                    <Text
+                                        id="deliveryFormDate"
+                                        text="{
+                                            path: 'DeliveryDate',
+                                            type: 'DateTime',
+                                            constraints: { displayFormat: 'Date' },
+                                            formatOptions: { style: 'medium' }
+                                        }" />
+                                </form:SimpleForm>
+                            </content>
+                        </IconTabFilter>
+                        <IconTabFilter
+                            id="customerTab"
+                            key="customer"
+                            icon="sap-icon://customer"
+                            tooltip="{i18n>customerTab}">
+                            <content>
+                                <form:SimpleForm
+                                    id="customerForm"
+                                    title="{i18n>customerFormTitle}"
+                                    editable="false"
+                                    layout="ColumnLayout">
+                                    <Label id="customerFormHouseLabel" text="{i18n>houseLabel}" />
+                                    <Text
+                                        id="customerFormHouse"
+                                        text="{ parts: ['Customer/Name', 'orderView>/chosenCustomer/Name'], formatter: '.formatter.customerDetail' }" />
+                                    <Label id="customerFormLeaderLabel" text="{i18n>leaderLabel}" />
+                                    <Text
+                                        id="customerFormLeader"
+                                        text="{ parts: ['Customer/Leader', 'orderView>/chosenCustomer/Leader'], formatter: '.formatter.customerDetail' }" />
+                                    <Label id="customerFormHomeworldLabel" text="{i18n>homeworldLabel}" />
+                                    <Text
+                                        id="customerFormHomeworld"
+                                        text="{ parts: ['Customer/Homeworld', 'orderView>/chosenCustomer/Homeworld'], formatter: '.formatter.customerDetail' }" />
+                                </form:SimpleForm>
+                            </content>
+                        </IconTabFilter>
+                    </items>
+                </IconTabBar>
+                <Table
+                    id="orderItemsTable"
+                    class="sapUiSmallMarginTop"
+                    mode="{= ${orderView>/isEditMode} ? 'Delete' : 'None' }"
+                    noDataText="{i18n>orderItemsNoData}"
+                    items="{ path: '/OrderItems', parameters: { expand: 'Product' }, suspended: true, templateShareable: true }"
+                    delete=".onDeleteItem"
+                    updateFinished=".onItemsUpdateFinished">
+                    <headerToolbar>
+                        <Toolbar id="orderItemsToolbar">
+                            <Title id="orderItemsTitle" text="{orderView>/itemsTitle}" />
+                            <ToolbarSpacer id="orderItemsToolbarSpacer" />
+                            <Button
+                                id="orderAddItemButton"
+                                text="{i18n>addItemButton}"
+                                icon="sap-icon://add"
+                                enabled="{= ${orderView>/itemCount} &lt; ${orderView>/productCount} }"
+                                visible="{orderView>/isEditMode}"
+                                press=".onAddItem" />
+                        </Toolbar>
+                    </headerToolbar>
+                    <columns>
+                        <Column id="orderItemsProductColumn">
+                            <Text id="orderItemsProductColumnText" text="{i18n>productColumn}" />
+                        </Column>
+                        <Column
+                            id="orderItemsUnitPriceColumn"
+                            hAlign="End"
+                            minScreenWidth="Tablet"
+                            demandPopin="true">
+                            <Text id="orderItemsUnitPriceColumnText" text="{i18n>unitPriceColumn}" />
+                        </Column>
+                        <Column
+                            id="orderItemsQuantityColumn"
+                            hAlign="End"
+                            minScreenWidth="Tablet"
+                            demandPopin="true">
+                            <Text id="orderItemsQuantityColumnText" text="{i18n>quantityColumn}" />
+                        </Column>
+                        <Column id="orderItemsRowTotalColumn" hAlign="End">
+                            <Text id="orderItemsRowTotalColumnText" text="{i18n>rowTotalColumn}" />
+                        </Column>
+                    </columns>
+                    <items>
+                        <ColumnListItem
+                            id="orderItemsTableItem"
+                            visible="{
+                                parts: ['orderView>/removedItemIds', 'ItemID'],
+                                formatter: '.formatter.isItemShown'
+                            }">
+                            <cells>
+                                <VBox id="orderItemProductCell">
+                                    <ObjectIdentifier
+                                        id="orderItemProduct"
+                                        title="{Product/Name}"
+                                        visible="{= !${orderView>/isEditMode} }" />
+                                    <Select
+                                        id="orderItemProductSelect"
+                                        selectedKey="{ProductID}"
+                                        forceSelection="false"
+                                        visible="{orderView>/isEditMode}"
+                                        change=".onItemProductChange"
+                                        items="{ path: '/Products', sorter: { path: 'Name' }, templateShareable: false }">
+                                        <core:Item
+                                            id="orderItemProductItem"
+                                            key="{ProductID}"
+                                            text="{Name}"
+                                            enabled="{
+                                                parts: ['orderView>/usedProductIds', 'ProductID'],
+                                                formatter: '.formatter.isProductAvailable'
+                                            }" />
+                                    </Select>
+                                </VBox>
+                                <ObjectNumber
+                                    id="orderItemUnitPrice"
+                                    number="{ path: 'UnitPrice', type: 'Decimal', constraints: { precision: 15, scale: 2 } }"
+                                    unit="{i18n>currency} / {Unit}"
+                                    visible="{= ${UnitPrice} !== undefined }" />
+                                <VBox id="orderItemQuantityCell" alignItems="End">
+                                    <ObjectNumber
+                                        id="orderItemQuantity"
+                                        number="{Quantity}"
+                                        unit="{Unit}"
+                                        visible="{= !${orderView>/isEditMode} }" />
+                                    <StepInput
+                                        id="orderItemQuantityInput"
+                                        value="{Quantity}"
+                                        min="1"
+                                        max="1000"
+                                        visible="{orderView>/isEditMode}"
+                                        change=".onItemQuantityChange" />
+                                </VBox>
+                                <ObjectNumber
+                                    id="orderItemRowTotal"
+                                    number="{ parts: ['Quantity', 'UnitPrice'], formatter: '.formatter.rowTotal' }"
+                                    unit="{i18n>currency}"
+                                    visible="{= ${UnitPrice} !== undefined }" />
+                            </cells>
+                        </ColumnListItem>
+                    </items>
+                </Table>
+            </VBox>
+        </semantic:content>
+        <semantic:editAction>
+            <semantic:EditAction
+                id="orderEditAction"
+                visible="{= !${orderView>/isEditMode} }"
+                press=".onEdit" />
+        </semantic:editAction>
+        <semantic:deleteAction>
+            <semantic:DeleteAction
+                id="orderDeleteAction"
+                visible="{= !${orderView>/isEditMode} }"
+                press=".onDelete" />
+        </semantic:deleteAction>
+        <semantic:sendEmailAction>
+            <semantic:SendEmailAction
+                id="orderSendEmailAction"
+                visible="{= !${orderView>/isEditMode} }"
+                press=".onSendEmail" />
+        </semantic:sendEmailAction>
+        <semantic:fullScreenAction>
+            <semantic:FullScreenAction
+                id="orderFullScreenAction"
+                visible="{
+                    parts: ['device>/system/phone', 'appView>/layout'],
+                    formatter: '.formatter.isFullScreenButtonVisible'
+                }"
+                press=".onFullScreen" />
+        </semantic:fullScreenAction>
+        <semantic:exitFullScreenAction>
+            <semantic:ExitFullScreenAction
+                id="orderExitFullScreenAction"
+                visible="{
+                    parts: ['device>/system/phone', 'appView>/layout'],
+                    formatter: '.formatter.isExitFullScreenButtonVisible'
+                }"
+                press=".onExitFullScreen" />
+        </semantic:exitFullScreenAction>
+        <semantic:closeAction>
+            <semantic:CloseAction id="orderCloseAction" press=".onClose" />
+        </semantic:closeAction>
+        <semantic:footerMainAction>
+            <semantic:FooterMainAction id="orderSaveAction" press=".onSave" />
+        </semantic:footerMainAction>
+        <semantic:footerCustomActions>
+            <Button id="orderCancelButton" text="{i18n>cancelButton}" press=".onCancel" />
+        </semantic:footerCustomActions>
+    </semantic:SemanticPage>
+</mvc:View>
